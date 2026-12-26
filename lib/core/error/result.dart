@@ -1,7 +1,7 @@
 import 'package:hg_flutter/core/error/app_error.dart';
 
 final class Result<T> {
-  const Result._({T? value, AppError? error}) : _value = value, _error = error;
+  const Result._({this._value, this._error});
 
   factory Result.ok(T value) => Result._(value: value);
   factory Result.err(AppError error) => Result._(error: error);

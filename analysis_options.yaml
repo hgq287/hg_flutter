@@ -15,6 +15,7 @@ linter:
 analyzer:
   exclude:
     - out/**
+    - lib/generated/**
     - packages/hg_native/pigeons/**
     - build/**
     - android/**

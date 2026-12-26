@@ -9,14 +9,11 @@ import 'package:hg_flutter/features/assistant/domain/ai_action.dart';
 
 final class AskGrounded {
   const AskGrounded({
-    required SafetyGateway safety,
-    required Retriever retriever,
-    required OnDeviceAi onDeviceAi,
-    required LedgerPort ledger,
-  }) : _safety = safety,
-       _retriever = retriever,
-       _onDeviceAi = onDeviceAi,
-       _ledger = ledger;
+    required this._safety,
+    required this._retriever,
+    required this._onDeviceAi,
+    required this._ledger,
+  });
 
   final SafetyGateway _safety;
   final Retriever _retriever;

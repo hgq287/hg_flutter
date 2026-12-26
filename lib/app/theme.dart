@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hg_flutter/design/tokens/colors.dart';
 
@@ -11,9 +11,8 @@ ThemeData buildAppTheme() {
       secondary: secondaryColor,
     ),
     canvasColor: secondaryColor,
-    textTheme: GoogleFonts.poppinsTextTheme(
-      base.textTheme,
-    ).apply(bodyColor: Colors.white, displayColor: Colors.white),
+    textTheme: GoogleFonts.poppinsTextTheme(base.textTheme)
+        .apply(bodyColor: Colors.white, displayColor: Colors.white),
     inputDecorationTheme: const InputDecorationTheme(
       filled: true,
       fillColor: secondaryColor,

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hg_flutter/design/tokens/spacing.dart';
 import 'package:hg_flutter/features/auth/presentation/auth_controller.dart';
@@ -92,9 +92,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     final email = _email.text;
     final password = _password.text;
     if (email.trim().isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.authValidation)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.authValidation)));
       return;
     }
     unawaited(

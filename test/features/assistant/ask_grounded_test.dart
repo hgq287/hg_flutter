@@ -61,9 +61,8 @@ void main() {
   });
 
   test('invented financial claims are refused', () async {
-    final action = await build(
-      ai: _InventingAi(),
-    ).call('What are incoming fees?');
+    final action = await build(ai: _InventingAi())
+        .call('What are incoming fees?');
     expect(action, isA<Refuse>());
   });
 }

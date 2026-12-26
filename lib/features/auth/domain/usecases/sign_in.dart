@@ -7,12 +7,10 @@ import 'package:hg_flutter/features/auth/domain/repositories/auth_repository.dar
 
 final class SignIn {
   const SignIn({
-    required AuthRepository authRepository,
-    required SecureStore secureStore,
-    required SessionPort session,
-  }) : _authRepository = authRepository,
-       _secureStore = secureStore,
-       _session = session;
+    required this._authRepository,
+    required this._secureStore,
+    required this._session,
+  });
 
   final AuthRepository _authRepository;
   final SecureStore _secureStore;
