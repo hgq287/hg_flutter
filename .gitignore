@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Environments — never commit local secrets
+# Environments - never commit local secrets
 .env
 .env.local
 .env.*.local
@@ -54,3 +54,4 @@ out/
 
 # Test coverage
 coverage/
+android/key.properties

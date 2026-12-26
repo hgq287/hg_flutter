@@ -1,52 +1,280 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hg_flutter/domain/session/session_port.dart';
-import 'package:hg_flutter/features/assistant/presentation/assistant_page.dart';
-import 'package:hg_flutter/features/auth/presentation/auth_page.dart';
-import 'package:hg_flutter/features/home/presentation/home_page.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:hg_flutter/app/container.dart';
+import 'package:hg_flutter/app/splash_screen.dart';
+import 'package:hg_flutter/core/session/session.dart';
+import 'package:hg_flutter/core/telemetry/telemetry.dart';
+import 'package:hg_flutter/features/auth/presentation/forgot_password_screen.dart';
+import 'package:hg_flutter/features/auth/presentation/sign_in_screen.dart';
+import 'package:hg_flutter/features/auth/presentation/sign_up_screen.dart';
+import 'package:hg_flutter/features/auth/presentation/welcome_screen.dart';
+import 'package:hg_flutter/features/home/presentation/home_screen.dart';
+import 'package:hg_flutter/features/home/presentation/item_detail_screen.dart';
+import 'package:hg_flutter/features/notifications/presentation/notifications_controller.dart';
+import 'package:hg_flutter/features/notifications/presentation/notifications_screen.dart';
+import 'package:hg_flutter/features/onboarding/onboarding_screen.dart';
+import 'package:hg_flutter/features/profile/presentation/profile_screen.dart';
+import 'package:hg_flutter/features/settings/presentation/settings_screen.dart';
+import 'package:hg_flutter/shared/theme/app_theme.dart';
+import 'package:hg_flutter/shared/theme/tokens.dart';
+import 'package:hg_flutter/shared/ui/icons/app_icon.dart';
 
-class SessionListenable extends ChangeNotifier {
-  SessionListenable(this._session) {
-    _subscription = _session.watch().listen((_) => notifyListeners());
+String? normalizeDeepLink(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null) {
+    return null;
   }
+  if (uri.scheme == 'hgapp') {
+    final host = uri.host;
+    final path = uri.path;
+    final combined = '/$host$path'.replaceAll('//', '/');
+    return combined == '/' ? '/home' : combined;
+  }
+  if (uri.scheme == 'https' && uri.host == 'hgapp.example.com') {
+    return uri.path.isEmpty ? '/home' : uri.path;
+  }
+  if (raw.startsWith('/')) {
+    return raw;
+  }
+  return null;
+}
 
-  final SessionPort _session;
-  late final StreamSubscription<dynamic> _subscription;
+class _TelemetryRouteObserver extends NavigatorObserver {
+  _TelemetryRouteObserver(this._telemetry);
+
+  final DefaultTelemetryService _telemetry;
 
   @override
-  void dispose() {
-    unawaited(_subscription.cancel());
-    super.dispose();
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final name = route.settings.name;
+    if (name != null && name.isNotEmpty) {
+      _telemetry.trackScreen(name);
+    }
   }
 }
 
-GoRouter createRouter({
-  required SessionPort session,
-  required SessionListenable refresh,
-}) {
+final routerProvider = Provider<GoRouter>((ref) {
+  final session = ref.watch(sessionProvider);
+  final onboardingDone = ref.watch(onboardingDoneProvider);
+  final telemetry = ref.watch(telemetryProvider);
+
+  const authRoutes = <String>{
+    '/welcome',
+    '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+  };
+
   return GoRouter(
-    initialLocation: '/auth',
-    refreshListenable: refresh,
+    initialLocation: '/splash',
+    observers: <NavigatorObserver>[_TelemetryRouteObserver(telemetry)],
     redirect: (context, state) {
-      final loggedIn = session.current() != null;
-      final atAuth = state.matchedLocation == '/auth';
-      if (!loggedIn && !atAuth) {
-        return '/auth';
+      final loc = state.matchedLocation;
+
+      if (session.status == SessionStatus.unknown) {
+        return loc == '/splash' ? null : '/splash';
       }
-      if (loggedIn && atAuth) {
+
+      if (!onboardingDone) {
+        return loc == '/onboarding' ? null : '/onboarding';
+      }
+
+      if (!session.isAuthenticated) {
+        if (authRoutes.contains(loc)) {
+          return null;
+        }
+        return '/welcome';
+      }
+
+      if (loc == '/splash' ||
+          loc == '/onboarding' ||
+          authRoutes.contains(loc)) {
         return '/home';
       }
       return null;
     },
-    routes: [
-      GoRoute(path: '/auth', builder: (context, state) => const AuthPage()),
-      GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+    routes: <RouteBase>[
       GoRoute(
-        path: '/assistant',
-        builder: (context, state) => const AssistantPage(),
+        path: '/splash',
+        name: 'splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/welcome',
+        name: 'welcome',
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: '/sign-in',
+        name: 'sign-in',
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: '/sign-up',
+        name: 'sign-up',
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        name: 'forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return _AppTabsScaffold(navigationShell: navigationShell);
+        },
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/home',
+                name: 'home',
+                builder: (context, state) => const HomeScreen(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'items/:id',
+                    name: 'item-detail',
+                    builder: (context, state) => ItemDetailScreen(
+                      itemId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/notifications',
+                name: 'notifications',
+                builder: (context, state) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/profile',
+                name: 'profile',
+                builder: (context, state) => const ProfileScreen(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'settings',
+                    name: 'settings',
+                    builder: (context, state) => const SettingsScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
+});
+
+class _AppTabsScaffold extends ConsumerWidget {
+  const _AppTabsScaffold({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final unread = ref.watch(notificationsProvider).unreadCount;
+    final colors = context.colors;
+
+    final tabs = <({AppIconName icon, String label, int badge})>[
+      (icon: AppIconName.home, label: s.t('tabs.home'), badge: 0),
+      (icon: AppIconName.bell, label: s.t('tabs.notifications'), badge: unread),
+      (icon: AppIconName.user, label: s.t('tabs.profile'), badge: 0),
+    ];
+
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: colors.tabBarBg,
+          border: Border(top: BorderSide(color: colors.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: List<Widget>.generate(tabs.length, (idx) {
+                final tab = tabs[idx];
+                final active = idx == navigationShell.currentIndex;
+                final tint = active ? colors.primary : colors.textMuted;
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => navigationShell.goBranch(
+                      idx,
+                      initialLocation: idx == navigationShell.currentIndex,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            AppIcon(tab.icon, size: 22, color: tint),
+                            if (tab.badge > 0)
+                              Positioned(
+                                right: -8,
+                                top: -4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.danger,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadii.full,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    tab.badge > 9 ? '9+' : '${tab.badge}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tab.label,
+                          style:
+                              appTextStyle(
+                                AppTextVariant.caption,
+                                color: tint,
+                              ).copyWith(
+                                fontWeight: active
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

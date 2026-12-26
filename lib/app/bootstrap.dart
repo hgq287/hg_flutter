@@ -1,45 +1,41 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:ui';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hg_flutter/app/app.dart';
-import 'package:hg_flutter/app/di/providers.dart';
-import 'package:hg_flutter/core/env/env.dart';
-import 'package:hg_flutter/core/env/env_file.dart';
-import 'package:hg_flutter/data/native/in_memory_secure_store.dart';
-import 'package:hg_flutter/data/native/plugin_secure_store.dart';
-import 'package:hg_flutter/data/session/in_memory_session_port.dart';
-import 'package:hg_flutter/data/session/session_restore.dart';
-import 'package:hg_flutter/domain/secure_store/secure_store.dart';
-import 'package:hg_native/hg_native.dart';
+import 'package:hg_flutter/app/container.dart';
+import 'package:hg_flutter/core/storage/storage.dart';
+import 'package:hg_flutter/core/telemetry/telemetry.dart';
 
-Future<Env> resolveEnv() async {
-  var env = Env.fromDefines();
-  final local = await readLocalEnvFile();
-  if (local != null) {
-    env = env.overlay(Env.parseDotEnv(local));
-  }
-  return env;
-}
-
-SecureStore createSecureStore() {
-  if (HgNative.isPlatformSupported) {
-    return PluginSecureStore();
-  }
-  return InMemorySecureStore();
-}
-
-Future<void> bootstrap({Env? env}) async {
+Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final resolved = env ?? await resolveEnv();
-  final store = createSecureStore();
-  final session = InMemorySessionPort();
-  await SessionRestore(secureStore: store, session: session).call();
+
+  final prefs = await SharedPreferences.getInstance();
+  final kvStorage = SharedPreferencesKvStorage(prefs);
+  final secureStorage = FlutterSecureStorageAdapter();
+  final telemetry = DefaultTelemetryService();
+
+  FlutterError.onError = (details) {
+    telemetry.recordError(
+      details.exception,
+      details.stack,
+      context: 'flutter_error',
+    );
+    FlutterError.presentError(details);
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    telemetry.recordError(error, stack, context: 'platform_dispatcher');
+    return true;
+  };
 
   runApp(
     ProviderScope(
       overrides: [
-        envProvider.overrideWith((ref) => resolved),
-        secureStoreProvider.overrideWith((ref) => store),
-        sessionPortProvider.overrideWith((ref) => session),
+        kvStorageProvider.overrideWithValue(kvStorage),
+        secureStorageProvider.overrideWithValue(secureStorage),
+        telemetryProvider.overrideWithValue(telemetry),
       ],
       child: const HgApp(),
     ),

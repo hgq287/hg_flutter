@@ -1,0 +1,4 @@
+#include "../Flutter/Release.xcconfig"
+APP_DISPLAY_NAME = HG Starter
+PRODUCT_BUNDLE_IDENTIFIER = com.example.hgFlutter
+FLAVOR = prod

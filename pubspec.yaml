@@ -1,5 +1,5 @@
 name: hg_flutter
-description: "Template for Desktop & Mobile apps, inspired by Flutter & Dart."
+description: "Production-ready Flutter starter with clean architecture, themes, SVG icons, i18n, and mock API."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -13,13 +13,18 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^2.0.0
-  dio: ^5.9.0
-  flutter_riverpod: ^3.0.3
-  go_router: ^18.0.1
+  dio: ^5.11.1
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^10.0.0
+  flutter_svg: ^2.2.0
+  go_router: ^18.2.1
   google_fonts: ^9.0.0
   intl: ^0.20.2
+  local_auth: ^3.0.0
+  logger: ^2.8.0
   material_ui: ^1.14.0
-  logger: ^2.6.2
+  shared_preferences: ^2.5.3
+  url_launcher: ^6.3.1
   hg_native:
     path: packages/hg_native
 
@@ -32,3 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/brand/
+    - assets/icons/
+    - assets/illustrations/

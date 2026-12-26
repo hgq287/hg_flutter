@@ -31,4 +31,33 @@ void main() {
 
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
+
+  test('shared does not import features or app, and features do not import dio directly', () {
+    final shared = Directory('lib/shared');
+    final features = Directory('lib/features');
+    final violations = <String>[];
+
+    for (final file in shared.listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) {
+        continue;
+      }
+      final src = file.readAsStringSync();
+      if (src.contains('package:hg_flutter/features/') ||
+          src.contains('package:hg_flutter/app/')) {
+        violations.add('${file.path} imports features or app');
+      }
+    }
+
+    for (final file in features.listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) {
+        continue;
+      }
+      final src = file.readAsStringSync();
+      if (src.contains('package:dio/')) {
+        violations.add('${file.path} imports dio directly');
+      }
+    }
+
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
 }

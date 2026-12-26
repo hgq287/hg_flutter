@@ -79,7 +79,7 @@ private final class KeychainSecureStore {
   }
 }
 
-/// Core ML adapter seam. Stub inference only — no model weights.
+/// Core ML adapter seam. Stub inference only - no model weights.
 private final class CoreMlStubEngine {
   func availability() -> [String: Any] {
     ["ready": true, "backend": "coreml-stub"]

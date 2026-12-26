@@ -1,0 +1,5 @@
+# Copy this file to android/key.properties (gitignored) for signed release builds.
+storeFile=release-keystore.jks
+storePassword=CHANGE_ME
+keyAlias=release
+keyPassword=CHANGE_ME

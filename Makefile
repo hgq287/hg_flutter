@@ -1,56 +1,67 @@
-# Variables
-SCRIPT = generate_project.sh
-OUT_DIR = out
-OLD_NAME = hg_flutter
+# Makefile for hg_flutter
 
-.PHONY: generate clean check help ci analyze test format
+.PHONY: run-dev run-staging run-prod build-apk-dev build-aab-prod mock contract-test test analyze format format-check icons new-feature rename-app check ci
 
-help:
-	@echo "========================================"
-	@echo "Flutter Template Generator"
-	@echo "========================================"
-	@echo "Commands:"
-	@echo "  make generate name=my_app   - Clone, rename, and init"
-	@echo "  make check name=my_app      - Verify no old names exist"
-	@echo "  make clean                  - Clear the /out folder"
-	@echo "  make format                 - Check dart format"
-	@echo "  make analyze                - flutter analyze"
-	@echo "  make test                   - flutter test (app + hg_native)"
-	@echo "  make ci                     - format + analyze + test"
+## Run app with dev flavor
+run-dev:
+	flutter run --flavor dev --dart-define=FLAVOR=dev
 
-generate:
-	@if [ -z "$(name)" ]; then \
-		echo "Error: name= is required. Example: make generate name=flutter_sample"; \
-		exit 1; \
-	fi
-	@chmod +x $(SCRIPT)
-	@./$(SCRIPT) $(name)
+## Run app with staging flavor
+run-staging:
+	flutter run --flavor staging --dart-define=FLAVOR=staging
 
-check:
-	@if [ -z "$(name)" ]; then \
-		echo "Error: Provide the name to check. Example: make check name=flutter_sample"; \
-		exit 1; \
-	fi
-	@echo "Final check for '$(OLD_NAME)' in $(OUT_DIR)/$(name)..."
-	@if grep -r "$(OLD_NAME)" $(OUT_DIR)/$(name); then \
-		echo "Old name detected in the files listed above."; \
-	else \
-		echo "SUCCESS: No occurrences of $(OLD_NAME) found."; \
-		echo "   Project is compatible and ready to run."; \
-	fi
+## Run app with prod flavor
+run-prod:
+	flutter run --flavor prod --dart-define=FLAVOR=prod
 
-clean:
-	@rm -rf $(OUT_DIR)
-	@echo "Cleaned output directory."
+## Build Android dev APK
+build-apk-dev:
+	flutter build apk --debug --flavor dev --dart-define=FLAVOR=dev
 
-format:
-	dart format --output=none --set-exit-if-changed .
+## Build signed Android prod AAB
+build-aab-prod:
+	flutter build appbundle --release --flavor prod --dart-define=FLAVOR=prod
 
-analyze:
-	flutter analyze --fatal-infos
+## Run the local stateful mock API server on port 4106
+mock:
+	node scripts/mock-server.mjs
 
+## Run the mock API contract test suite
+contract-test:
+	node scripts/contract-test.mjs
+
+## Run all unit and widget tests with coverage
 test:
 	flutter test --coverage
 	cd packages/hg_native && flutter test
 
-ci: format analyze test
+## Run static analysis
+analyze:
+	flutter analyze --fatal-infos
+	cd packages/hg_native && flutter analyze --fatal-infos
+
+## Format Dart source files
+format:
+	dart format lib test
+
+## Check formatting without modifying files
+format-check:
+	dart format --output=none --set-exit-if-changed lib test
+
+## Regenerate iOS and Android app icons and launch logos from assets/brand/hg-logo.svg
+icons:
+	node scripts/generate-app-icons.mjs
+
+## Scaffold a new feature: make new-feature NAME=orders
+new-feature:
+	node scripts/new-feature.mjs $(NAME)
+
+## Rename the template app: make rename-app ARGS='--name "My App" --bundle-id com.acme.app --scheme myapp --dry-run'
+rename-app:
+	node scripts/rename-app.mjs $(ARGS)
+
+## Run all local quality checks
+check: ci
+
+## Same quality gate as CI
+ci: format-check analyze test contract-test
