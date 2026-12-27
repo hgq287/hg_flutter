@@ -108,11 +108,12 @@ class _AppTextFieldState extends State<AppTextField> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => setState(() => _obscured = !_obscured),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 44,
-                          ),
+                        // A fixed box keeps the icon pinned to the right edge.
+                        // A plain Center would expand to the full field width
+                        // and draw the icon in the middle.
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
                           child: Center(
                             child: AppIcon(
                               _obscured ? AppIconName.eye : AppIconName.eyeOff,

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,13 +91,24 @@ class _HgAppState extends ConsumerState<HgApp> {
             ? AppGateScreen(decision: gate)
             : (child ?? const SizedBox.shrink());
 
-        return AppErrorBoundary(
-          controller: errorBoundaryController,
-          title: s.t('common.somethingWentWrong'),
-          subtitle: s.t('common.unexpectedError'),
-          retryLabel: s.t('common.retry'),
-          child: BiometricLockOverlay(
-            child: ToastHost(controller: toastController, child: content),
+        // Screens here do not use an AppBar, so nothing resets the status
+        // bar after an always-dark screen asks for light icons. Set it from
+        // the theme so light screens always get dark icons and dark screens
+        // always get light icons. Splash and Welcome override this.
+        final overlayStyle = Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark;
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: AppErrorBoundary(
+            controller: errorBoundaryController,
+            title: s.t('common.somethingWentWrong'),
+            subtitle: s.t('common.unexpectedError'),
+            retryLabel: s.t('common.retry'),
+            child: BiometricLockOverlay(
+              child: ToastHost(controller: toastController, child: content),
+            ),
           ),
         );
       },
