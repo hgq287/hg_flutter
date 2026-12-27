@@ -4,6 +4,7 @@ import 'package:hg_flutter/core/http/api_client.dart';
 import 'package:hg_flutter/core/http/token_store.dart';
 import 'package:hg_flutter/core/logging/app_logger.dart';
 import 'package:hg_flutter/core/notifications/push_adapter.dart';
+import 'package:hg_flutter/core/offline/offline_mutation_queue.dart';
 import 'package:hg_flutter/core/remote_config/remote_config_service.dart';
 import 'package:hg_flutter/core/security/biometric_lock.dart';
 import 'package:hg_flutter/core/session/session.dart';
@@ -261,3 +262,57 @@ final notificationsApiProvider = Provider<NotificationsApi>(
 final profileApiProvider = Provider<ProfileApi>(
   (ref) => ProfileApi(ref.watch(apiClientProvider)),
 );
+
+final offlineMutationQueueProvider = Provider<OfflineMutationQueue>(
+  (ref) => OfflineMutationQueue(ref.watch(kvStorageProvider)),
+);
+
+final class OfflineSyncState {
+  const OfflineSyncState({
+    this.isOffline = false,
+    this.pendingCount = 0,
+    this.isSyncing = false,
+  });
+
+  final bool isOffline;
+  final int pendingCount;
+  final bool isSyncing;
+
+  OfflineSyncState copyWith({
+    bool? isOffline,
+    int? pendingCount,
+    bool? isSyncing,
+  }) {
+    return OfflineSyncState(
+      isOffline: isOffline ?? this.isOffline,
+      pendingCount: pendingCount ?? this.pendingCount,
+      isSyncing: isSyncing ?? this.isSyncing,
+    );
+  }
+}
+
+class OfflineSyncNotifier extends Notifier<OfflineSyncState> {
+  @override
+  OfflineSyncState build() {
+    final queue = ref.watch(offlineMutationQueueProvider);
+    return OfflineSyncState(pendingCount: queue.length);
+  }
+
+  void setOffline(bool offline) {
+    state = state.copyWith(isOffline: offline);
+  }
+
+  void refreshCount() {
+    final queue = ref.read(offlineMutationQueueProvider);
+    state = state.copyWith(pendingCount: queue.length);
+  }
+
+  void setSyncing(bool syncing) {
+    state = state.copyWith(isSyncing: syncing);
+  }
+}
+
+final offlineSyncProvider =
+    NotifierProvider<OfflineSyncNotifier, OfflineSyncState>(
+      OfflineSyncNotifier.new,
+    );

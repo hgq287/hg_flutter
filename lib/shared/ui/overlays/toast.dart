@@ -103,58 +103,68 @@ class ToastHost extends StatelessWidget {
               left: AppSpacing.md,
               right: AppSpacing.md,
               bottom: MediaQuery.of(context).padding.bottom + 84,
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: colors.borderStrong),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x22000000),
-                        blurRadius: 16,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      AppIcon(icon, size: 18, color: accent),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: AppText(
-                          toast.text,
-                          variant: AppTextVariant.body,
-                        ),
-                      ),
-                      if (toast.actionLabel != null &&
-                          toast.onAction != null) ...[
-                        const SizedBox(width: AppSpacing.xs),
-                        ScalePressable(
-                          onPressed: () {
-                            final cb = toast.onAction;
-                            controller.dismiss();
-                            cb?.call();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            child: AppText(
-                              toast.actionLabel!,
-                              variant: AppTextVariant.label,
-                              color: colors.primary,
-                            ),
-                          ),
+              child: Semantics(
+                liveRegion: true,
+                container: true,
+                label: toast.text,
+                identifier: 'toast.banner',
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(color: colors.borderStrong),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x22000000),
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
                         ),
                       ],
-                    ],
+                    ),
+                    child: Row(
+                      children: [
+                        AppIcon(icon, size: 18, color: accent),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: AppText(
+                            toast.text,
+                            variant: AppTextVariant.body,
+                          ),
+                        ),
+                        if (toast.actionLabel != null &&
+                            toast.onAction != null) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          ScalePressable(
+                            onPressed: () {
+                              final cb = toast.onAction;
+                              controller.dismiss();
+                              cb?.call();
+                            },
+                            semanticLabel: toast.actionLabel,
+                            semanticIdentifier: 'toast.action',
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: Center(
+                                child: AppText(
+                                  toast.actionLabel!,
+                                  variant: AppTextVariant.label,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),

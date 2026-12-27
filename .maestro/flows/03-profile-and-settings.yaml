@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags:
+  - profile
+  - settings
+---
+- runFlow: 01-onboarding-and-signin.yaml
+- tapOn:
+    id: "nav.profile"
+- assertVisible:
+    id: "profile.openSettings"
+- tapOn:
+    id: "profile.openSettings"
+- assertVisible:
+    id: "settings.theme.dark"
+- tapOn:
+    id: "settings.theme.dark"
+- tapOn:
+    id: "settings.theme.system"
+- tapOn:
+    id: "settings.locale.vi"
+- tapOn:
+    id: "settings.locale.en"
+- tapOn:
+    id: "header.back"
+- assertVisible:
+    id: "profile.signOut"
+- tapOn:
+    id: "profile.signOut"
+- extendedWaitUntil:
+    visible:
+      id: "welcome.signIn"
+    timeout: 10000

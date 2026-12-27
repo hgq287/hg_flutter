@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags:
+  - items
+  - crud
+---
+- runFlow: 01-onboarding-and-signin.yaml
+- tapOn:
+    id: "home.add"
+- assertVisible:
+    id: "itemSheet.title"
+- tapOn:
+    id: "itemSheet.title"
+- inputText: "Maestro E2E Item"
+- tapOn:
+    id: "itemSheet.category"
+- eraseText: 20
+- inputText: "QA"
+- hideKeyboard
+- tapOn:
+    id: "itemSheet.save"
+- extendedWaitUntil:
+    visible: "Maestro E2E Item"
+    timeout: 10000
+- tapOn:
+    id: "home.search"
+- inputText: "Maestro E2E"
+- hideKeyboard
+- assertVisible: "Maestro E2E Item"
+- tapOn:
+    id: "home.filter.open"
+- assertVisible: "Maestro E2E Item"
+- tapOn:
+    id: "home.filter.all"
+- tapOn:
+    id: "home.search"
+- eraseText: 30
+- hideKeyboard
+- assertVisible:
+    id: "nav.notifications"
+- tapOn:
+    id: "nav.notifications"
+- assertVisible: "Welcome to the starter"

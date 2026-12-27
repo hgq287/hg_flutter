@@ -1,0 +1,9 @@
+flows:
+  - flows/smoke.yaml
+  - flows/01-onboarding-and-signin.yaml
+  - flows/02-items-crud-and-undo.yaml
+  - flows/03-profile-and-settings.yaml
+env:
+  APP_ID: com.hgs.hgflutter.dev
+  DEMO_EMAIL: demo@example.com
+  DEMO_PASSWORD: Password123!

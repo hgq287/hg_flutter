@@ -19,6 +19,7 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.fieldKey,
+    this.semanticIdentifier,
   });
 
   final TextEditingController controller;
@@ -33,6 +34,7 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Key? fieldKey;
+  final String? semanticIdentifier;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -54,86 +56,103 @@ class _AppTextFieldState extends State<AppTextField> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.label != null) ...[
           AppText(widget.label!, variant: AppTextVariant.label),
-          const SizedBox(height: AppSpacing.xxs + 2),
+          const SizedBox(height: AppSpacing.xs),
         ],
-        TextField(
-          key: widget.fieldKey,
-          controller: widget.controller,
-          obscureText: _obscured,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          maxLines: widget.obscureText ? 1 : widget.maxLines,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          style: appTextStyle(AppTextVariant.body, color: colors.textPrimary),
-          decoration: InputDecoration(
-            hintText: widget.placeholder,
-            hintStyle: appTextStyle(
-              AppTextVariant.body,
-              color: colors.textMuted,
-            ),
-            filled: true,
-            fillColor: colors.surface,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 14,
-            ),
-            prefixIcon: widget.leadingIcon == null
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(left: 14, right: 10),
-                    child: AppIcon(
-                      widget.leadingIcon!,
-                      size: 18,
-                      color: colors.textMuted,
-                    ),
-                  ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 0,
-            ),
-            suffixIcon: widget.obscureText
-                ? GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _obscured = !_obscured),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+        Semantics(
+          identifier: widget.semanticIdentifier,
+          label: widget.label ?? widget.placeholder,
+          textField: true,
+          child: TextField(
+            key: widget.fieldKey,
+            controller: widget.controller,
+            obscureText: _obscured,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            maxLines: widget.obscureText ? 1 : widget.maxLines,
+            onChanged: widget.onChanged,
+            onSubmitted: widget.onSubmitted,
+            style: TextStyle(fontSize: 15, color: colors.textPrimary),
+            decoration: InputDecoration(
+              hintText: widget.placeholder,
+              hintStyle: TextStyle(color: colors.textMuted, fontSize: 15),
+              filled: true,
+              fillColor: colors.surface,
+              constraints: const BoxConstraints(minHeight: 48),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 14,
+              ),
+              prefixIcon: widget.leadingIcon == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 10),
                       child: AppIcon(
-                        _obscured ? AppIconName.eye : AppIconName.eyeOff,
+                        widget.leadingIcon!,
                         size: 18,
                         color: colors.textMuted,
                       ),
                     ),
-                  )
-                : null,
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 0,
-              minHeight: 0,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              borderSide: BorderSide(
-                color: hasError ? colors.danger : colors.border,
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 44,
+                minHeight: 44,
               ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              borderSide: BorderSide(
-                color: hasError ? colors.danger : colors.primary,
-                width: 1.5,
+              suffixIcon: widget.obscureText
+                  ? Semantics(
+                      button: true,
+                      toggled: !_obscured,
+                      label: _obscured ? 'Show password' : 'Hide password',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _obscured = !_obscured),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
+                          child: Center(
+                            child: AppIcon(
+                              _obscured ? AppIconName.eye : AppIconName.eyeOff,
+                              size: 18,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 44,
+                minHeight: 44,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderSide: BorderSide(
+                  color: hasError ? colors.danger : colors.border,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderSide: BorderSide(
+                  color: hasError ? colors.danger : colors.primary,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
         ),
         if (hasError) ...[
           const SizedBox(height: AppSpacing.xxs),
-          AppText(
-            widget.errorText!,
-            variant: AppTextVariant.caption,
-            color: colors.danger,
+          Semantics(
+            liveRegion: true,
+            child: AppText(
+              widget.errorText!,
+              variant: AppTextVariant.caption,
+              color: colors.danger,
+            ),
           ),
         ],
       ],

@@ -65,3 +65,27 @@ check: ci
 
 ## Same quality gate as CI
 ci: format-check analyze test contract-test
+
+e2e-ios:
+	maestro test -e APP_ID=com.hgs.hgflutter.dev .maestro/flows/smoke.yaml
+
+e2e-android:
+	maestro test -e APP_ID=com.hgs.hgflutter.dev .maestro/flows/smoke.yaml
+
+release-ios-dev:
+	bundle exec fastlane ios beta_dev
+
+release-ios-staging:
+	bundle exec fastlane ios beta_staging
+
+release-ios-prod:
+	bundle exec fastlane ios release_prod
+
+release-android-dev:
+	bundle exec fastlane android internal_dev
+
+release-android-staging:
+	bundle exec fastlane android internal_staging
+
+release-android-prod:
+	bundle exec fastlane android release_prod

@@ -79,11 +79,13 @@ class WelcomeScreen extends ConsumerWidget {
                     children: [
                       AppButton(
                         label: s.t('welcome.signIn'),
+                        semanticIdentifier: 'welcome.signIn',
                         onPressed: () => context.push('/sign-in'),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       AppButton(
                         label: s.t('welcome.createAccount'),
+                        semanticIdentifier: 'welcome.createAccount',
                         variant: AppButtonVariant.secondary,
                         onPressed: () => context.push('/sign-up'),
                       ),

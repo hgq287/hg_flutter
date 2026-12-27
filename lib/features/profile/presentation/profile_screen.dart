@@ -254,11 +254,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     AppTextField(
                       controller: _nameCtrl,
                       label: s.t('profile.displayNameLabel'),
+                      semanticIdentifier: 'profile.displayName',
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AppTextField(
                       controller: _bioCtrl,
                       label: s.t('profile.bioLabel'),
+                      semanticIdentifier: 'profile.bio',
                       placeholder: s.t('profile.bioPlaceholder'),
                       maxLines: 3,
                     ),
@@ -350,6 +352,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: AppSpacing.lg),
             AppButton(
               label: s.t('profile.signOut'),
+              semanticIdentifier: 'profile.signOut',
               icon: AppIconName.logOut,
               variant: AppButtonVariant.secondary,
               onPressed: _confirmSignOut,

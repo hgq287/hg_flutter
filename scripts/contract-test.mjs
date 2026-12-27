@@ -234,6 +234,64 @@ describe('Mock backend API contract', () => {
     assert.ok(Date.now() - start >= 50);
   });
 
+  it('supports cursor pagination, search/status filter, and Idempotency-Key on items & notifications', async () => {
+    const login = await api('accounts/signin', {
+      method: 'POST',
+      body: {email: 'demo@example.com', password: 'Password123!'},
+    });
+    assert.equal(login.status, 200);
+    const token = login.json.idToken;
+
+    // Page 1 of items
+    const p1 = await api('items?limit=10', {token});
+    assert.equal(p1.status, 200);
+    assert.equal(p1.json.items.length, 10);
+    assert.equal(p1.json.hasMore, true);
+    assert.ok(p1.json.nextCursor);
+    assert.ok(p1.json.total >= 26);
+
+    // Page 2 via cursor
+    const p2 = await api(`items?limit=10&cursor=${encodeURIComponent(p1.json.nextCursor)}`, {token});
+    assert.equal(p2.status, 200);
+    assert.equal(p2.json.items.length, 10);
+    assert.notEqual(p2.json.items[0].id, p1.json.items[0].id);
+
+    // Server-side search + status filter
+    const filtered = await api('items?q=deep-linking&status=open', {token});
+    assert.equal(filtered.status, 200);
+    assert.equal(filtered.json.items.length, 1);
+    assert.equal(filtered.json.items[0].id, 'item_2');
+
+    // Notifications cursor pagination
+    const n1 = await api('notifications?limit=5', {token});
+    assert.equal(n1.status, 200);
+    assert.equal(n1.json.items.length, 5);
+    assert.equal(n1.json.hasMore, true);
+    assert.ok(n1.json.nextCursor);
+    const n2 = await api(`notifications?limit=5&cursor=${encodeURIComponent(n1.json.nextCursor)}`, {token});
+    assert.equal(n2.status, 200);
+    assert.equal(n2.json.items.length, 5);
+    assert.notEqual(n2.json.items[0].id, n1.json.items[0].id);
+
+    // Idempotency-Key deduplication on POST /v1/items
+    const idemKey = 'idem-test-key-001';
+    const c1 = await api('items', {
+      method: 'POST',
+      token,
+      headers: {'Idempotency-Key': idemKey},
+      body: {title: 'Offline queued item', category: 'Sync'},
+    });
+    const c2 = await api('items', {
+      method: 'POST',
+      token,
+      headers: {'Idempotency-Key': idemKey},
+      body: {title: 'Offline queued item', category: 'Sync'},
+    });
+    assert.equal(c1.status, 201);
+    assert.equal(c2.status, 201);
+    assert.equal(c1.json.id, c2.json.id);
+  });
+
   it('serves remote config, push device registration, and account deletion', async () => {
     const cfgRes = await api('app/config');
     assert.equal(cfgRes.status, 200);

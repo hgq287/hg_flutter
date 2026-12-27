@@ -61,3 +61,10 @@ make ci             # Run full CI quality gate locally
 ## Flavors & release signing
 
 Android defines `dev`, `staging`, and `prod` flavors in `android/app/build.gradle`, with optional release signing via `android/key.properties` (see `android/key.properties.example` and `docs/android-release-keystore.md`). iOS flavor configs live in `ios/Configs/{Dev,Staging,Prod}.xcconfig`.
+
+## Production Polish (Pagination, Offline Sync, E2E, CI/Release, Accessibility)
+
+- **Resilient Data Layer:** Cursor-based pagination on items and notifications, 280ms debounced server-side search with stale-response cancellation, optimistic updates, and a persistent FIFO `OfflineMutationQueue` with `Idempotency-Key` deduplication, exponential backoff, and Dev Menu queue inspection/flushing.
+- **Maestro E2E Flows:** Modular UI test suites in `.maestro/flows/` (`make e2e-ios`, `make e2e-android`). See [docs/e2e-maestro.md](docs/e2e-maestro.md).
+- **CI/CD and Store Releases:** Hardened GitHub Actions CI + manual `workflow_dispatch` release pipeline backed by Fastlane (`fastlane/Fastfile`). See [docs/ci-and-release.md](docs/ci-and-release.md).
+- **Accessibility:** Minimum 44x44pt tap targets, semantic roles/states/live regions across all shared UI components, decorative SVG exclusion, and large-text scaling resilience.

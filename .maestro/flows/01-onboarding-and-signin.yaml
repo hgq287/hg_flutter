@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags:
+  - auth
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "onboarding.skip"
+- tapOn:
+    id: "onboarding.skip"
+- assertVisible:
+    id: "welcome.signIn"
+- tapOn:
+    id: "welcome.signIn"
+- assertVisible:
+    id: "signIn.email"
+- tapOn:
+    id: "signIn.email"
+- inputText: "${DEMO_EMAIL}"
+- tapOn:
+    id: "signIn.password"
+- inputText: "${DEMO_PASSWORD}"
+- hideKeyboard
+- tapOn:
+    id: "signIn.submit"
+- extendedWaitUntil:
+    visible:
+      id: "home.add"
+    timeout: 15000
+- assertVisible:
+    id: "home.search"

@@ -552,7 +552,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/{{namespace}}/items"
+            "url": "{{baseUrl}}/{{namespace}}/items?limit=10"
           },
           "response": [
             {
@@ -581,6 +581,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Optional idempotency key to prevent duplicate creates on offline retry"
               }
             ],
             "body": {

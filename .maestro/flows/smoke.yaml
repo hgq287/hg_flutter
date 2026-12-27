@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+---
+- runFlow: 01-onboarding-and-signin.yaml
+- assertVisible:
+    id: "home.add"
+- tapOn:
+    id: "nav.notifications"
+- tapOn:
+    id: "nav.profile"
+- assertVisible:
+    id: "profile.openSettings"

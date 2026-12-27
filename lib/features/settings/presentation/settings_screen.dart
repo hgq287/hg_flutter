@@ -280,6 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         Divider(color: colors.border, height: 24),
                         ScalePressable(
                           key: const Key('settingsAppVersionRow'),
+                          semanticIdentifier: 'settings.appVersion',
                           onPressed: _handleVersionTap,
                           child: _KeyValueRow(
                             label: s.t('settings.appVersion'),

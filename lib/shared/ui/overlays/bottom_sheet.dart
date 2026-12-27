@@ -11,12 +11,14 @@ final class ActionSheetItem {
     required this.onTap,
     this.icon,
     this.destructive = false,
+    this.semanticIdentifier,
   });
 
   final String label;
   final VoidCallback onTap;
   final AppIconName? icon;
   final bool destructive;
+  final String? semanticIdentifier;
 }
 
 Future<T?> showAppBottomSheet<T>(
@@ -32,67 +34,78 @@ Future<T?> showAppBottomSheet<T>(
     builder: (ctx) {
       final colors = ctx.colors;
       final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-      return Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadii.xxl),
+      return Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadii.xxl),
+              ),
+              border: Border.all(color: colors.border),
             ),
-            border: Border.all(color: colors.border),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: colors.borderStrong,
-                          borderRadius: BorderRadius.circular(AppRadii.full),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppText(
-                            title,
-                            variant: AppTextVariant.heading,
-                          ),
-                        ),
-                        ScalePressable(
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          semanticLabel: 'Close',
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: AppIcon(
-                              AppIconName.close,
-                              size: 18,
-                              color: colors.textMuted,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: ExcludeSemantics(
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: colors.borderStrong,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.full,
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    child,
-                  ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: AppText(
+                                title,
+                                variant: AppTextVariant.heading,
+                              ),
+                            ),
+                          ),
+                          ScalePressable(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            semanticLabel: 'Close',
+                            semanticIdentifier: 'sheet.close',
+                            child: Center(
+                              child: AppIcon(
+                                AppIconName.close,
+                                size: 18,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      child,
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -122,11 +135,15 @@ Future<void> showAppActionSheet(
                 Navigator.of(context).pop();
                 action.onTap();
               },
+              semanticLabel: action.label,
+              semanticIdentifier: action.semanticIdentifier,
+              minTapSize: 48,
               child: Container(
                 width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
-                  vertical: 14,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
                   color: action.destructive

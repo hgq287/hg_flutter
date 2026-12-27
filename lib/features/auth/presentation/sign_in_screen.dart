@@ -129,6 +129,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       fieldKey: const Key('signInEmail'),
                       controller: _emailCtrl,
                       label: s.t('auth.emailLabel'),
+                      semanticIdentifier: 'signIn.email',
                       placeholder: s.t('auth.emailPlaceholder'),
                       leadingIcon: AppIconName.mail,
                       keyboardType: TextInputType.emailAddress,
@@ -140,6 +141,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       fieldKey: const Key('signInPassword'),
                       controller: _passwordCtrl,
                       label: s.t('auth.passwordLabel'),
+                      semanticIdentifier: 'signIn.password',
                       placeholder: s.t('auth.passwordPlaceholder'),
                       leadingIcon: AppIconName.lock,
                       obscureText: true,
@@ -167,6 +169,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       label: s.t('auth.signInButton'),
+                      semanticIdentifier: 'signIn.submit',
                       loading: _submitting,
                       onPressed: _submit,
                     ),

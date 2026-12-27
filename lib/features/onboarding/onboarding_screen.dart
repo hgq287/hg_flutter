@@ -85,6 +85,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   ScalePressable(
+                    semanticLabel: s.t('onboarding.skip'),
+                    semanticIdentifier: 'onboarding.skip',
                     onPressed: _finish,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

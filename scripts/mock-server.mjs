@@ -62,7 +62,8 @@ function createInitialState() {
     locked: false,
   });
 
-  itemsByUid.set('usr_demo_1', [
+  const extraCategories = ['Setup', 'Navigation', 'Security', 'UI', 'Release', 'QA'];
+  const seededItems = [
     {
       id: 'item_1',
       title: 'Connect staging API environment',
@@ -84,11 +85,21 @@ function createInitialState() {
       status: 'open',
       createdAt: '2026-12-22T11:15:00.000Z',
     },
-  ]);
+  ];
+  for (let i = 4; i <= 26; i++) {
+    seededItems.push({
+      id: `item_${i}`,
+      title: `Workspace task #${i}: verify release readiness`,
+      category: extraCategories[i % extraCategories.length],
+      status: i % 3 === 0 ? 'done' : 'open',
+      createdAt: new Date(Date.UTC(2026, 11, 20, 9, i, 0)).toISOString(),
+    });
+  }
+  itemsByUid.set('usr_demo_1', seededItems);
 
   itemsByUid.set('usr_empty_3', []);
 
-  notificationsByUid.set('usr_demo_1', [
+  const seededNotifications = [
     {
       id: 'notif_1',
       title: 'Welcome to the starter',
@@ -110,7 +121,17 @@ function createInitialState() {
       read: true,
       createdAt: '2026-12-21T17:45:00.000Z',
     },
-  ]);
+  ];
+  for (let i = 4; i <= 16; i++) {
+    seededNotifications.push({
+      id: `notif_${i}`,
+      title: `System update #${i}`,
+      body: `Background sync and health check #${i} completed normally.`,
+      read: true,
+      createdAt: new Date(Date.UTC(2026, 11, 19, 8, i, 0)).toISOString(),
+    });
+  }
+  notificationsByUid.set('usr_demo_1', seededNotifications);
 
   notificationsByUid.set('usr_empty_3', []);
 
@@ -121,6 +142,7 @@ function createInitialState() {
     accessTokens: new Map(), // token -> { uid, expiresAt }
     refreshTokens: new Map(), // token -> { uid, used: boolean, revoked: boolean }
     devices: new Map(), // token -> { uid, platform, registeredAt }
+    idempotencyKeys: new Map(), // `${uid}:${key}` -> created item
   };
 }
 
@@ -664,7 +686,7 @@ export function createMockServer(options = {}) {
     }
 
     // PATCH profile
-    if (req.method === 'PATCH' && route === 'profile') {
+    if (req.method === 'PATCH' && (route === 'profile' || route === 'me')) {
       if (typeof body.displayName === 'string' && body.displayName.trim()) {
         user.displayName = body.displayName.trim();
       }
@@ -681,19 +703,33 @@ export function createMockServer(options = {}) {
       return;
     }
 
-    // GET notifications (paginated)
+    // GET notifications (cursor or page paginated)
     if (req.method === 'GET' && route === 'notifications') {
       const all = state.notificationsByUid.get(user.uid) || [];
-      const page = Math.max(1, Number(parsedUrl.searchParams.get('page') || 1));
+      const cursor = parsedUrl.searchParams.get('cursor');
+      const limitParam = parsedUrl.searchParams.get('limit');
+      const pageParam = parsedUrl.searchParams.get('page');
       const limit = Math.max(
         1,
-        Math.min(50, Number(parsedUrl.searchParams.get('limit') || 20)),
+        Math.min(50, Number(limitParam || 20)),
       );
-      const start = (page - 1) * limit;
+      let start = 0;
+      let page = 1;
+      if (cursor) {
+        const idx = all.findIndex(n => n.id === cursor);
+        start = idx >= 0 ? idx + 1 : all.length;
+      } else if (pageParam) {
+        page = Math.max(1, Number(pageParam || 1));
+        start = (page - 1) * limit;
+      }
       const items = all.slice(start, start + limit);
+      const hasMore = start + items.length < all.length;
+      const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
       const unreadCount = all.filter(n => !n.read).length;
       sendJson(res, 200, {
         items,
+        nextCursor,
+        hasMore,
         page,
         limit,
         total: all.length,
@@ -722,15 +758,64 @@ export function createMockServer(options = {}) {
       return;
     }
 
-    // GET items
+    // GET items (supports cursor, limit, q, status)
     if (req.method === 'GET' && route === 'items') {
-      const items = state.itemsByUid.get(user.uid) || [];
-      sendJson(res, 200, {items, total: items.length});
+      const all = state.itemsByUid.get(user.uid) || [];
+      const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
+      const statusFilter = (parsedUrl.searchParams.get('status') || 'all').trim().toLowerCase();
+      const cursor = parsedUrl.searchParams.get('cursor');
+      const limitParam = parsedUrl.searchParams.get('limit');
+
+      const filtered = all.filter(item => {
+        if (statusFilter === 'open' && item.status !== 'open') return false;
+        if (statusFilter === 'done' && item.status !== 'done') return false;
+        if (q) {
+          const inTitle = item.title.toLowerCase().includes(q);
+          const inCat = item.category.toLowerCase().includes(q);
+          if (!inTitle && !inCat) return false;
+        }
+        return true;
+      });
+
+      const hasPagination = Boolean(cursor || limitParam);
+      if (!hasPagination) {
+        sendJson(res, 200, {
+          items: filtered,
+          nextCursor: null,
+          hasMore: false,
+          total: filtered.length,
+        });
+        return;
+      }
+
+      const limit = Math.max(1, Math.min(50, Number(limitParam || 10)));
+      let start = 0;
+      if (cursor) {
+        const idx = filtered.findIndex(item => item.id === cursor);
+        start = idx >= 0 ? idx + 1 : filtered.length;
+      }
+      const pageItems = filtered.slice(start, start + limit);
+      const hasMore = start + pageItems.length < filtered.length;
+      const nextCursor =
+        hasMore && pageItems.length > 0 ? pageItems[pageItems.length - 1].id : null;
+      sendJson(res, 200, {
+        items: pageItems,
+        nextCursor,
+        hasMore,
+        total: filtered.length,
+      });
       return;
     }
 
-    // POST items
+    // POST items (supports Idempotency-Key deduplication)
     if (req.method === 'POST' && route === 'items') {
+      const idempotencyKey = String(req.headers['idempotency-key'] || '').trim();
+      const scopedKey = idempotencyKey ? `${user.uid}:${idempotencyKey}` : '';
+      if (scopedKey && state.idempotencyKeys.has(scopedKey)) {
+        sendJson(res, 201, state.idempotencyKeys.get(scopedKey));
+        return;
+      }
+
       const title = String(body.title || '').trim();
       if (!title) {
         sendError(
@@ -753,6 +838,9 @@ export function createMockServer(options = {}) {
       };
       list.unshift(created);
       state.itemsByUid.set(user.uid, list);
+      if (scopedKey) {
+        state.idempotencyKeys.set(scopedKey, created);
+      }
       sendJson(res, 201, created);
       return;
     }

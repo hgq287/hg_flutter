@@ -1,0 +1,8 @@
+# App identifiers are provided through environment variables so secrets
+# and organization identifiers are never hardcoded in version control.
+
+app_identifier(ENV.fetch("APP_IDENTIFIER", "com.hgs.hgflutter"))
+team_id(ENV["APPLE_TEAM_ID"]) if ENV["APPLE_TEAM_ID"]
+
+json_key_file(ENV.fetch("SUPPLY_JSON_KEY", "fastlane/play-service-account.json"))
+package_name(ENV.fetch("ANDROID_PACKAGE_NAME", "com.hgs.hgflutter"))

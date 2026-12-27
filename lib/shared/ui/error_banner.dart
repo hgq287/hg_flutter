@@ -20,40 +20,51 @@ class ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: colors.dangerTint,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: colors.danger.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          AppIcon(AppIconName.alertCircle, size: 18, color: colors.danger),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: AppText(
-              message,
-              variant: AppTextVariant.caption,
-              color: colors.danger,
-            ),
-          ),
-          if (onRetry != null && retryLabel != null) ...[
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: message,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: colors.dangerTint,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(color: colors.danger.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            AppIcon(AppIconName.alertCircle, size: 18, color: colors.danger),
             const SizedBox(width: AppSpacing.xs),
-            ScalePressable(
-              onPressed: onRetry,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: AppText(
-                  retryLabel!,
-                  variant: AppTextVariant.label,
-                  color: colors.danger,
-                ),
+            Expanded(
+              child: AppText(
+                message,
+                variant: AppTextVariant.caption,
+                color: colors.danger,
               ),
             ),
+            if (retryLabel != null && onRetry != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              ScalePressable(
+                onPressed: onRetry,
+                semanticLabel: retryLabel,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Center(
+                    child: AppText(
+                      retryLabel!,
+                      variant: AppTextVariant.label,
+                      color: colors.danger,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

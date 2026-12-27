@@ -31,33 +31,41 @@ class AppHeaderBar extends StatelessWidget {
             ScalePressable(
               onPressed: onBack,
               semanticLabel: 'Back',
+              semanticIdentifier: 'header.back',
               child: Container(
-                width: 36,
-                height: 36,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   border: Border.all(color: colors.border),
                 ),
-                alignment: Alignment.center,
-                child: AppIcon(
-                  AppIconName.chevronLeft,
-                  size: 18,
-                  color: colors.textPrimary,
+                child: Center(
+                  child: AppIcon(
+                    AppIconName.chevronLeft,
+                    size: 18,
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
           Expanded(
-            child: AppText(
-              title,
-              variant: AppTextVariant.heading,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Semantics(
+              header: true,
+              child: AppText(
+                title,
+                variant: AppTextVariant.heading,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
-          ?trailing,
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            trailing!,
+          ],
         ],
       ),
     );

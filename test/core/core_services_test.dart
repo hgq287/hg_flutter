@@ -31,6 +31,7 @@ class _StubApiClient implements ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     calls.add('POST $path');
@@ -41,6 +42,7 @@ class _StubApiClient implements ApiClient {
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     calls.add('PATCH $path');
@@ -50,6 +52,7 @@ class _StubApiClient implements ApiClient {
   @override
   Future<Map<String, dynamic>> delete(
     String path, {
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     calls.add('DELETE $path');

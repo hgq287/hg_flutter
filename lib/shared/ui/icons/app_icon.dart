@@ -56,12 +56,15 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = color ?? context.colors.textPrimary;
-    return SvgPicture.asset(
+    final isDecorative = semanticLabel == null || semanticLabel!.isEmpty;
+    final svg = SvgPicture.asset(
       'assets/icons/${name.assetName}.svg',
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
-      semanticsLabel: semanticLabel ?? name.assetName,
+      excludeFromSemantics: isDecorative,
+      semanticsLabel: isDecorative ? null : semanticLabel,
     );
+    return isDecorative ? ExcludeSemantics(child: svg) : svg;
   }
 }

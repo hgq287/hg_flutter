@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hg_flutter/app/container.dart';
+import 'package:hg_flutter/features/home/presentation/items_controller.dart';
 import 'package:hg_flutter/core/notifications/push_adapter.dart';
 import 'package:hg_flutter/shared/theme/app_theme.dart';
 import 'package:hg_flutter/shared/theme/tokens.dart';
@@ -257,6 +258,113 @@ class _DevMenuContentState extends ConsumerState<_DevMenuContent> {
                           ),
                       ],
                     ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const AppText(
+              'OFFLINE QUEUE & SYNC',
+              variant: AppTextVariant.overline,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Builder(
+              builder: (context) {
+                final syncState = ref.watch(offlineSyncProvider);
+                final queue = ref.watch(offlineMutationQueueProvider);
+                final pending = queue.pending;
+                return AppCard(
+                  subtle: true,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: AppText(
+                              'Simulate offline mode',
+                              variant: AppTextVariant.body,
+                            ),
+                          ),
+                          Switch(
+                            value: syncState.isOffline,
+                            onChanged: (offline) {
+                              ref
+                                  .read(offlineSyncProvider.notifier)
+                                  .setOffline(offline);
+                              if (!offline && queue.length > 0) {
+                                ref
+                                    .read(itemsProvider.notifier)
+                                    .flushOfflineQueue(respectBackoff: false);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      AppText(
+                        'Pending mutations: ${pending.length}',
+                        variant: AppTextVariant.caption,
+                      ),
+                      if (pending.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        for (final m in pending.take(5))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: AppText(
+                              '${m.kind.name} (${m.targetId ?? m.tempId ?? m.id}) attempts=${m.attempts}',
+                              variant: AppTextVariant.caption,
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              label: 'Flush queue',
+                              variant: AppButtonVariant.secondary,
+                              compact: true,
+                              semanticIdentifier: 'devMenu.flushQueue',
+                              onPressed: pending.isEmpty || syncState.isSyncing
+                                  ? null
+                                  : () async {
+                                      final res = await ref
+                                          .read(itemsProvider.notifier)
+                                          .flushOfflineQueue(
+                                            respectBackoff: false,
+                                          );
+                                      ref
+                                          .read(toastControllerProvider)
+                                          .show(
+                                            'Replayed ${res.replayed}, remaining ${res.remaining}',
+                                            tone: res.remaining == 0
+                                                ? ToastTone.success
+                                                : ToastTone.warning,
+                                          );
+                                    },
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: AppButton(
+                              label: 'Clear queue',
+                              variant: AppButtonVariant.danger,
+                              compact: true,
+                              semanticIdentifier: 'devMenu.clearQueue',
+                              onPressed: pending.isEmpty
+                                  ? null
+                                  : () async {
+                                      await queue.clear();
+                                      ref
+                                          .read(offlineSyncProvider.notifier)
+                                          .refreshCount();
+                                    },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: AppSpacing.md),
             AppText(

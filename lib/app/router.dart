@@ -190,10 +190,25 @@ class _AppTabsScaffold extends ConsumerWidget {
     final unread = ref.watch(notificationsProvider).unreadCount;
     final colors = context.colors;
 
-    final tabs = <({AppIconName icon, String label, int badge})>[
-      (icon: AppIconName.home, label: s.t('tabs.home'), badge: 0),
-      (icon: AppIconName.bell, label: s.t('tabs.notifications'), badge: unread),
-      (icon: AppIconName.user, label: s.t('tabs.profile'), badge: 0),
+    final tabs = <({AppIconName icon, String label, int badge, String id})>[
+      (
+        icon: AppIconName.home,
+        label: s.t('tabs.home'),
+        badge: 0,
+        id: 'nav.home',
+      ),
+      (
+        icon: AppIconName.bell,
+        label: s.t('tabs.notifications'),
+        badge: unread,
+        id: 'nav.notifications',
+      ),
+      (
+        icon: AppIconName.user,
+        label: s.t('tabs.profile'),
+        badge: 0,
+        id: 'nav.profile',
+      ),
     ];
 
     return Scaffold(
@@ -206,67 +221,85 @@ class _AppTabsScaffold extends ConsumerWidget {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: List<Widget>.generate(tabs.length, (idx) {
                 final tab = tabs[idx];
                 final active = idx == navigationShell.currentIndex;
                 final tint = active ? colors.primary : colors.textMuted;
+                final tabSemanticLabel = tab.badge > 0
+                    ? '${tab.label}, ${tab.badge} unread'
+                    : tab.label;
                 return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => navigationShell.goBranch(
-                      idx,
-                      initialLocation: idx == navigationShell.currentIndex,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
+                  child: Semantics(
+                    button: true,
+                    selected: active,
+                    label: tabSemanticLabel,
+                    identifier: tab.id,
+                    child: GestureDetector(
+                      key: ValueKey<String>(tab.id),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => navigationShell.goBranch(
+                        idx,
+                        initialLocation: idx == navigationShell.currentIndex,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            AppIcon(tab.icon, size: 22, color: tint),
-                            if (tab.badge > 0)
-                              Positioned(
-                                right: -8,
-                                top: -4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.danger,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadii.full,
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                AppIcon(tab.icon, size: 22, color: tint),
+                                if (tab.badge > 0)
+                                  Positioned(
+                                    right: -8,
+                                    top: -4,
+                                    child: ExcludeSemantics(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.danger,
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadii.full,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          tab.badge > 9 ? '9+' : '${tab.badge}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    tab.badge > 9 ? '9+' : '${tab.badge}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              tab.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  appTextStyle(
+                                    AppTextVariant.caption,
+                                    color: tint,
+                                  ).copyWith(
+                                    fontWeight: active
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                   ),
-                                ),
-                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          tab.label,
-                          style:
-                              appTextStyle(
-                                AppTextVariant.caption,
-                                color: tint,
-                              ).copyWith(
-                                fontWeight: active
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                              ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 );

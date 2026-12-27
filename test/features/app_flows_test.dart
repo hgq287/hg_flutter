@@ -84,6 +84,7 @@ class _FakeApiClient implements ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     if (path == '/v1/auth/login' || path == '/v1/auth/register') {
@@ -111,6 +112,7 @@ class _FakeApiClient implements ApiClient {
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     if (path == '/v1/me') {
@@ -146,6 +148,7 @@ class _FakeApiClient implements ApiClient {
   @override
   Future<Map<String, dynamic>> delete(
     String path, {
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) async {
     if (path == '/v1/me') {
@@ -358,7 +361,11 @@ void main() {
       expect(kv.getBool(SettingsKeys.biometricLockEnabled), isTrue);
 
       // Open Delete Account confirm dialog
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Delete account'), 200);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
       expect(find.text('Delete account?'), findsOneWidget);
@@ -395,6 +402,8 @@ void main() {
         find.byKey(const Key('settingsAppVersionRow')),
         300,
       );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+      await tester.pumpAndSettle();
       for (var i = 0; i < 5; i++) {
         await tester.tap(find.byKey(const Key('settingsAppVersionRow')));
         await tester.pump();

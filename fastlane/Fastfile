@@ -1,0 +1,110 @@
+default_platform(:ios)
+
+def asc_api_key
+  app_store_connect_api_key(
+    key_id: ENV.fetch("ASC_KEY_ID"),
+    issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+    key_content: ENV.fetch("ASC_KEY_CONTENT"),
+    is_key_content_base64: true,
+    in_house: false
+  )
+end
+
+def build_flutter_ipa(flavor)
+  sh(
+    "flutter", "build", "ipa",
+    "--release",
+    "--flavor", flavor,
+    "--dart-define=FLAVOR=#{flavor}"
+  )
+  Dir.glob("../build/ios/ipa/*.ipa").first
+end
+
+def build_flutter_aab(flavor)
+  sh(
+    "flutter", "build", "appbundle",
+    "--release",
+    "--flavor", flavor,
+    "--dart-define=FLAVOR=#{flavor}"
+  )
+  "../build/app/outputs/bundle/#{flavor}Release/app-#{flavor}-release.aab"
+end
+
+platform :ios do
+  desc "Build dev flavor IPA and upload to TestFlight"
+  lane :beta_dev do
+    api_key = asc_api_key
+    match(type: "appstore", readonly: is_ci) if ENV["MATCH_GIT_URL"] && !ENV["MATCH_GIT_URL"].empty?
+    ipa_path = build_flutter_ipa("dev")
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Build staging flavor IPA and upload to TestFlight"
+  lane :beta_staging do
+    api_key = asc_api_key
+    match(type: "appstore", readonly: is_ci) if ENV["MATCH_GIT_URL"] && !ENV["MATCH_GIT_URL"].empty?
+    ipa_path = build_flutter_ipa("staging")
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Build prod flavor IPA and upload to App Store Connect"
+  lane :release_prod do
+    api_key = asc_api_key
+    match(type: "appstore", readonly: is_ci) if ENV["MATCH_GIT_URL"] && !ENV["MATCH_GIT_URL"].empty?
+    ipa_path = build_flutter_ipa("prod")
+    upload_to_app_store(
+      api_key: api_key,
+      ipa: ipa_path,
+      submit_for_review: false,
+      skip_screenshots: true,
+      skip_metadata: true
+    )
+  end
+end
+
+platform :android do
+  desc "Build dev flavor AAB and upload to Play Console internal track"
+  lane :internal_dev do
+    aab_path = build_flutter_aab("dev")
+    upload_to_play_store(
+      track: "internal",
+      aab: aab_path,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Build staging flavor AAB and upload to Play Console internal track"
+  lane :internal_staging do
+    aab_path = build_flutter_aab("staging")
+    upload_to_play_store(
+      track: "internal",
+      aab: aab_path,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Build prod flavor AAB and upload to Play Console production track"
+  lane :release_prod do
+    aab_path = build_flutter_aab("prod")
+    upload_to_play_store(
+      track: "production",
+      aab: aab_path,
+      release_status: "draft",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

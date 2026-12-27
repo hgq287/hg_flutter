@@ -16,19 +16,24 @@ class OnboardingIllustration extends StatelessWidget {
     super.key,
     this.width = 240,
     this.height = 180,
+    this.semanticLabel,
   });
 
   final OnboardingIllustrationKind kind;
   final double width;
   final double height;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
+    final isDecorative = semanticLabel == null || semanticLabel!.isEmpty;
+    final svg = SvgPicture.asset(
       'assets/illustrations/${kind.assetName}.svg',
       width: width,
       height: height,
-      semanticsLabel: kind.assetName,
+      excludeFromSemantics: isDecorative,
+      semanticsLabel: isDecorative ? null : semanticLabel,
     );
+    return isDecorative ? ExcludeSemantics(child: svg) : svg;
   }
 }

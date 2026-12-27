@@ -15,16 +15,22 @@ abstract interface class ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   });
 
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   });
 
-  Future<Map<String, dynamic>> delete(String path, {bool requiresAuth = true});
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, String>? headers,
+    bool requiresAuth = true,
+  });
 }
 
 final class DioApiClient implements ApiClient {
@@ -96,12 +102,14 @@ final class DioApiClient implements ApiClient {
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) {
     return _requestWithRetry(
       method: 'POST',
       path: path,
       data: data,
+      extraHeaders: headers,
       requiresAuth: requiresAuth,
       retryable: false,
     );
@@ -111,22 +119,29 @@ final class DioApiClient implements ApiClient {
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? data,
+    Map<String, String>? headers,
     bool requiresAuth = true,
   }) {
     return _requestWithRetry(
       method: 'PATCH',
       path: path,
       data: data,
+      extraHeaders: headers,
       requiresAuth: requiresAuth,
       retryable: false,
     );
   }
 
   @override
-  Future<Map<String, dynamic>> delete(String path, {bool requiresAuth = true}) {
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, String>? headers,
+    bool requiresAuth = true,
+  }) {
     return _requestWithRetry(
       method: 'DELETE',
       path: path,
+      extraHeaders: headers,
       requiresAuth: requiresAuth,
       retryable: false,
     );
@@ -137,6 +152,7 @@ final class DioApiClient implements ApiClient {
     required String path,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? data,
+    Map<String, String>? extraHeaders,
     required bool requiresAuth,
     required bool retryable,
   }) async {
@@ -145,7 +161,7 @@ final class DioApiClient implements ApiClient {
 
     while (true) {
       try {
-        final headers = <String, Object?>{};
+        final headers = <String, Object?>{...?extraHeaders};
         if (requiresAuth) {
           final tokens = await _tokenStore.read();
           if (tokens != null) {

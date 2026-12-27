@@ -16,6 +16,8 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.fullWidth = true,
     this.compact = false,
+    this.semanticHint,
+    this.semanticIdentifier,
   });
 
   final String label;
@@ -25,6 +27,8 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final bool fullWidth;
   final bool compact;
+  final String? semanticHint;
+  final String? semanticIdentifier;
 
   @override
   Widget build(BuildContext context) {
@@ -37,68 +41,75 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.ghost => Colors.transparent,
       AppButtonVariant.danger => colors.dangerTint,
     };
+
     final fg = switch (variant) {
       AppButtonVariant.primary => colors.onPrimary,
       AppButtonVariant.secondary => colors.textPrimary,
       AppButtonVariant.ghost => colors.primary,
       AppButtonVariant.danger => colors.danger,
     };
+
     final border = switch (variant) {
-      AppButtonVariant.secondary => Border.all(color: colors.border),
-      AppButtonVariant.danger => Border.all(
-        color: colors.danger.withValues(alpha: 0.25),
-      ),
-      _ => null,
+      AppButtonVariant.secondary => colors.border,
+      AppButtonVariant.danger => colors.danger.withValues(alpha: 0.35),
+      _ => Colors.transparent,
     };
 
-    final child = Opacity(
-      opacity: disabled ? 0.55 : 1,
-      child: Container(
-        width: fullWidth ? double.infinity : null,
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? AppSpacing.sm : AppSpacing.lg,
-          vertical: compact ? AppSpacing.xs : 14,
-        ),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          border: border,
-        ),
-        child: Row(
-          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (loading) ...[
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-            ] else if (icon != null) ...[
-              AppIcon(icon!, size: 16, color: fg),
-              const SizedBox(width: AppSpacing.xs),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: appTextStyle(
-                  compact ? AppTextVariant.label : AppTextVariant.bodyMedium,
-                  color: fg,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    final minHeight = compact ? 44.0 : 48.0;
 
     return ScalePressable(
       onPressed: disabled ? null : onPressed,
       semanticLabel: label,
-      child: child,
+      semanticHint: semanticHint,
+      semanticIdentifier: semanticIdentifier,
+      minTapSize: minHeight,
+      child: Opacity(
+        opacity: disabled ? 0.55 : 1.0,
+        child: Container(
+          width: fullWidth ? double.infinity : null,
+          constraints: BoxConstraints(minHeight: minHeight, minWidth: 44),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? AppSpacing.md : AppSpacing.lg,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (loading) ...[
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(fg),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ] else if (icon != null) ...[
+                AppIcon(icon!, size: 18, color: fg),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: compact ? 14 : 15,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
